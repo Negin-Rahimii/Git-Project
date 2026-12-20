@@ -8,7 +8,6 @@ public class MyLinkedList<T> {
         private final T value;
         private Node<T> prev;
         private Node<T> next;
-
         private Node(T value) {
             this.value = value;
         }

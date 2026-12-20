@@ -6,7 +6,6 @@ public class MyArrayList<T> {
     private static final int DEFAULT_CAPACITY = 10;
     private Object[] data;
     private int size;
-
     public MyArrayList() {
         data = new Object[DEFAULT_CAPACITY];
         size = 0;

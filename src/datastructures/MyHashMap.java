@@ -5,7 +5,6 @@ public class MyHashMap<K, V> {
         private final K key;
         private V value;
         private Entry<K, V> next;
-
         private Entry(K key, V value, Entry<K, V> next) {
             this.key = key;
             this.value = value;
