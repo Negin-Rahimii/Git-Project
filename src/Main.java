@@ -1,5 +1,6 @@
 import algorithms.Hasher;
 import service.CommitService;
+import service.HistoryService;
 import service.RepositoryContext;
 import service.RepositoryService;
 import service.WorkspaceService;
@@ -21,7 +22,9 @@ public class Main {
         RepositoryService repositoryService = new RepositoryService(context);
         WorkspaceService workspaceService = new WorkspaceService(context, hasher);
         CommitService commitService = new CommitService(context, hasher);
+        HistoryService historyService = new HistoryService(context);
 
-        new ConsoleView(repositoryService, workspaceService, commitService).run();
+        new ConsoleView(repositoryService, workspaceService,
+                commitService, historyService).run();
     }
 }

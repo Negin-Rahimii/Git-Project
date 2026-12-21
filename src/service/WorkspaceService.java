@@ -141,6 +141,100 @@ public class WorkspaceService {
         return sb.toString().trim();
     }
 
+    public String rm(String rawPath) {
+        Repository repo = context.requireRepository();
+        RepositoryStore store = context.getStore();
+        String path = normalize(rawPath);
+        if (path.isEmpty()) {
+            throw new InvalidInputException("Path must be a file");
+        }
+        Commit head = repo.getHeadCommit();
+        StagingArea staging = repo.getStagingArea();
+        TrackedFile committed = head == null ? null : head.getFiles().get(path);
+        StagingEntry entry = staging.get(path);
+        boolean stagedNew = committed == null && entry != null && entry.getType() != ChangeType.DELETED;
+        if (committed == null && !stagedNew) {
+            throw new InvalidInputException("File is not tracked: " + rawPath);
+        }
+        if (store.workspaceFileExists(path)) {
+            store.deleteWorkspaceFile(path);
+        }
+        if (stagedNew) {
+            unstage(store, staging, path);
+        } else {
+            store.deleteStagingFile(path);
+            staging.put(new StagingEntry(path, ChangeType.DELETED, null));
+        }
+        context.save();
+        return "Removed " + path;
+    }
+
+    public String lsFiles() {
+        Repository repo = context.requireRepository();
+        AVLTree<String, String> set = new AVLTree<>();
+        Commit head = repo.getHeadCommit();
+        if (head != null) {
+            MyArrayList<String> keys = head.getFiles().keys();
+            for (int i = 0; i < keys.size(); i++) {
+                set.put(keys.get(i), keys.get(i));
+            }
+        }
+        MyArrayList<StagingEntry> entries = repo.getStagingArea().getAll();
+        for (int i = 0; i < entries.size(); i++) {
+            StagingEntry entry = entries.get(i);
+            if (entry.getType() == ChangeType.DELETED) {
+                set.remove(entry.getPath());
+            } else {
+                set.put(entry.getPath(), entry.getPath());
+            }
+        }
+        MyArrayList<String> paths = set.keys();
+        if (paths.isEmpty()) {
+            return "No tracked files";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < paths.size(); i++) {
+            sb.append(paths.get(i)).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    public String restore(String rawPath, boolean stagedOnly) {
+        Repository repo = context.requireRepository();
+        RepositoryStore store = context.getStore();
+        String path = normalize(rawPath);
+        if (path.isEmpty()) {
+            throw new InvalidInputException("Path must be a file");
+        }
+        StagingArea staging = repo.getStagingArea();
+        StagingEntry entry = staging.get(path);
+        if (stagedOnly) {
+            if (entry == null) {
+                throw new InvalidInputException("File is not staged: " + rawPath);
+            }
+            unstage(store, staging, path);
+            context.save();
+            return "Unstaged " + path;
+        }
+        if (entry != null) {
+            if (entry.getType() == ChangeType.DELETED) {
+                if (store.workspaceFileExists(path)) {
+                    store.deleteWorkspaceFile(path);
+                }
+            } else {
+                store.writeWorkspaceFile(path, store.readStagingFile(path));
+            }
+            return "Restored " + path;
+        }
+        Commit head = repo.getHeadCommit();
+        TrackedFile committed = head == null ? null : head.getFiles().get(path);
+        if (committed == null) {
+            throw new InvalidInputException("File is not tracked: " + rawPath);
+        }
+        store.writeWorkspaceFile(path, store.readCommitFile(head, path));
+        return "Restored " + path;
+    }
+
     private void appendSection(StringBuilder sb, String title, MyArrayList<String> lines) {
         if (lines.isEmpty()) {
             return;

@@ -1,20 +1,32 @@
 package view;
 
 import datastructures.MyArrayList;
-import exceptions.*;
-import service.*;
-import java.io.*;
+import exceptions.InvalidInputException;
+import exceptions.VcsException;
+import service.CommitService;
+import service.HistoryService;
+import service.RepositoryService;
+import service.WorkspaceService;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 
 public class ConsoleView {
     private final RepositoryService repositoryService;
     private final WorkspaceService workspaceService;
     private final CommitService commitService;
+    private final HistoryService historyService;
     private final BufferedReader reader;
-    public ConsoleView(RepositoryService repositoryService, WorkspaceService workspaceService, CommitService commitService) {
+
+    public ConsoleView(RepositoryService repositoryService,
+                       WorkspaceService workspaceService,
+                       CommitService commitService,
+                       HistoryService historyService) {
         this.repositoryService = repositoryService;
         this.workspaceService = workspaceService;
         this.commitService = commitService;
+        this.historyService = historyService;
         this.reader = new BufferedReader(new InputStreamReader(System.in));
     }
 
@@ -70,9 +82,20 @@ public class ConsoleView {
                 requireArgs(tokens, 3, "git add <path | .>");
                 System.out.println(workspaceService.add(tokens.get(2)));
                 break;
+            case "rm":
+                requireArgs(tokens, 3, "git rm <file_path>");
+                System.out.println(workspaceService.rm(tokens.get(2)));
+                break;
+            case "ls-files":
+                requireArgs(tokens, 2, "git ls-files");
+                System.out.println(workspaceService.lsFiles());
+                break;
             case "status":
                 requireArgs(tokens, 2, "git status");
                 System.out.println(workspaceService.status());
+                break;
+            case "restore":
+                executeRestore(tokens);
                 break;
             case "commit":
                 requireArgs(tokens, 4, "git commit -m \"<message>\"");
@@ -81,8 +104,23 @@ public class ConsoleView {
                 }
                 System.out.println(commitService.commit(tokens.get(3)));
                 break;
+            case "log":
+                requireArgs(tokens, 2, "git log");
+                System.out.println(historyService.log());
+                break;
             default:
                 throw new InvalidInputException("Unknown command: " + command);
+        }
+    }
+
+    private void executeRestore(MyArrayList<String> tokens) {
+        String usage = "git restore [--staged] <file_path>";
+        if (tokens.size() == 3) {
+            System.out.println(workspaceService.restore(tokens.get(2), false));
+        } else if (tokens.size() == 4 && tokens.get(2).equals("--staged")) {
+            System.out.println(workspaceService.restore(tokens.get(3), true));
+        } else {
+            throw new InvalidInputException("Usage: " + usage);
         }
     }
 
@@ -127,8 +165,12 @@ public class ConsoleView {
         System.out.println("  git init");
         System.out.println("  git register <name> <email>");
         System.out.println("  git add <path | .>");
+        System.out.println("  git rm <file_path>");
+        System.out.println("  git ls-files");
         System.out.println("  git status");
         System.out.println("  git commit -m \"<message>\"");
+        System.out.println("  git restore [--staged] <file_path>");
+        System.out.println("  git log");
         System.out.println("  help");
         System.out.println("  exit");
     }
