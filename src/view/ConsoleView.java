@@ -2,14 +2,19 @@ package view;
 
 import datastructures.MyArrayList;
 import exceptions.*;
-import service.RepositoryService;
+import service.*;
 import java.io.*;
+
 
 public class ConsoleView {
     private final RepositoryService repositoryService;
+    private final WorkspaceService workspaceService;
+    private final CommitService commitService;
     private final BufferedReader reader;
-    public ConsoleView(RepositoryService repositoryService) {
+    public ConsoleView(RepositoryService repositoryService, WorkspaceService workspaceService, CommitService commitService) {
         this.repositoryService = repositoryService;
+        this.workspaceService = workspaceService;
+        this.commitService = commitService;
         this.reader = new BufferedReader(new InputStreamReader(System.in));
     }
 
@@ -61,6 +66,21 @@ public class ConsoleView {
                 requireArgs(tokens, 4, "git register <name> <email>");
                 System.out.println(repositoryService.register(tokens.get(2), tokens.get(3)));
                 break;
+            case "add":
+                requireArgs(tokens, 3, "git add <path | .>");
+                System.out.println(workspaceService.add(tokens.get(2)));
+                break;
+            case "status":
+                requireArgs(tokens, 2, "git status");
+                System.out.println(workspaceService.status());
+                break;
+            case "commit":
+                requireArgs(tokens, 4, "git commit -m \"<message>\"");
+                if (!tokens.get(2).equals("-m")) {
+                    throw new InvalidInputException("Usage: git commit -m \"<message>\"");
+                }
+                System.out.println(commitService.commit(tokens.get(3)));
+                break;
             default:
                 throw new InvalidInputException("Unknown command: " + command);
         }
@@ -106,6 +126,9 @@ public class ConsoleView {
         System.out.println("Commands:");
         System.out.println("  git init");
         System.out.println("  git register <name> <email>");
+        System.out.println("  git add <path | .>");
+        System.out.println("  git status");
+        System.out.println("  git commit -m \"<message>\"");
         System.out.println("  help");
         System.out.println("  exit");
     }

@@ -1,5 +1,8 @@
+import algorithms.Hasher;
+import service.CommitService;
 import service.RepositoryContext;
 import service.RepositoryService;
+import service.WorkspaceService;
 import storage.RepositoryStorage;
 import storage.RepositoryStore;
 import view.ConsoleView;
@@ -13,8 +16,12 @@ public class Main {
 
         RepositoryStore store = new RepositoryStorage(absolute);
         RepositoryContext context = new RepositoryContext(store, absolute);
-        RepositoryService repositoryService = new RepositoryService(context);
+        Hasher hasher = new Hasher();
 
-        new ConsoleView(repositoryService).run();
+        RepositoryService repositoryService = new RepositoryService(context);
+        WorkspaceService workspaceService = new WorkspaceService(context, hasher);
+        CommitService commitService = new CommitService(context, hasher);
+
+        new ConsoleView(repositoryService, workspaceService, commitService).run();
     }
 }
