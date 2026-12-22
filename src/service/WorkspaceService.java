@@ -235,6 +235,30 @@ public class WorkspaceService {
         return "Restored " + path;
     }
 
+    public boolean isClean() {
+        Repository repo = context.requireRepository();
+        RepositoryStore store = context.getStore();
+        if (!repo.getStagingArea().isEmpty()) {
+            return false;
+        }
+        Commit head = repo.getHeadCommit();
+        MyArrayList<String> workspace = store.listWorkspaceFiles();
+        int matched = 0;
+        for (int i = 0; i < workspace.size(); i++) {
+            String path = workspace.get(i);
+            TrackedFile file = head == null ? null : head.getFiles().get(path);
+            if (file == null) {
+                return false;
+            }
+            if (!hasher.hashBlob(store.readWorkspaceFile(path)).equals(file.getHash())) {
+                return false;
+            }
+            matched++;
+        }
+        int tracked = head == null ? 0 : head.getFiles().size();
+        return matched == tracked;
+    }
+
     private void appendSection(StringBuilder sb, String title, MyArrayList<String> lines) {
         if (lines.isEmpty()) {
             return;

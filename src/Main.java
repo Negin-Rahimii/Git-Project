@@ -1,4 +1,6 @@
 import algorithms.Hasher;
+import service.BranchService;
+import service.CommitResolver;
 import service.CommitService;
 import service.HistoryService;
 import service.RepositoryContext;
@@ -18,13 +20,15 @@ public class Main {
         RepositoryStore store = new RepositoryStorage(absolute);
         RepositoryContext context = new RepositoryContext(store, absolute);
         Hasher hasher = new Hasher();
+        CommitResolver resolver = new CommitResolver();
 
         RepositoryService repositoryService = new RepositoryService(context);
         WorkspaceService workspaceService = new WorkspaceService(context, hasher);
         CommitService commitService = new CommitService(context, hasher);
-        HistoryService historyService = new HistoryService(context);
+        HistoryService historyService = new HistoryService(context, resolver);
+        BranchService branchService = new BranchService(context, workspaceService, resolver);
 
-        new ConsoleView(repositoryService, workspaceService,
-                commitService, historyService).run();
+        new ConsoleView(repositoryService, workspaceService, commitService,
+                historyService, branchService).run();
     }
 }

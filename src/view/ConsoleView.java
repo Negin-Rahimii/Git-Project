@@ -3,6 +3,7 @@ package view;
 import datastructures.MyArrayList;
 import exceptions.InvalidInputException;
 import exceptions.VcsException;
+import service.BranchService;
 import service.CommitService;
 import service.HistoryService;
 import service.RepositoryService;
@@ -17,16 +18,19 @@ public class ConsoleView {
     private final WorkspaceService workspaceService;
     private final CommitService commitService;
     private final HistoryService historyService;
+    private final BranchService branchService;
     private final BufferedReader reader;
 
     public ConsoleView(RepositoryService repositoryService,
                        WorkspaceService workspaceService,
                        CommitService commitService,
-                       HistoryService historyService) {
+                       HistoryService historyService,
+                       BranchService branchService) {
         this.repositoryService = repositoryService;
         this.workspaceService = workspaceService;
         this.commitService = commitService;
         this.historyService = historyService;
+        this.branchService = branchService;
         this.reader = new BufferedReader(new InputStreamReader(System.in));
     }
 
@@ -108,6 +112,27 @@ public class ConsoleView {
                 requireArgs(tokens, 2, "git log");
                 System.out.println(historyService.log());
                 break;
+            case "show":
+                requireArgs(tokens, 3, "git show <commit_id>");
+                System.out.println(historyService.show(tokens.get(2)));
+                break;
+            case "search":
+                requireArgs(tokens, 3, "git search \"<keyword>\"");
+                System.out.println(historyService.search(tokens.get(2)));
+                break;
+            case "branch":
+                if (tokens.size() == 2) {
+                    System.out.println(branchService.listBranches());
+                } else if (tokens.size() == 3) {
+                    System.out.println(branchService.createBranch(tokens.get(2)));
+                } else {
+                    throw new InvalidInputException("Usage: git branch [<branch_name>]");
+                }
+                break;
+            case "checkout":
+                requireArgs(tokens, 3, "git checkout <branch_name | commit_id>");
+                System.out.println(branchService.checkout(tokens.get(2)));
+                break;
             default:
                 throw new InvalidInputException("Unknown command: " + command);
         }
@@ -171,6 +196,10 @@ public class ConsoleView {
         System.out.println("  git commit -m \"<message>\"");
         System.out.println("  git restore [--staged] <file_path>");
         System.out.println("  git log");
+        System.out.println("  git show <commit_id>");
+        System.out.println("  git search \"<keyword>\"");
+        System.out.println("  git branch [<branch_name>]");
+        System.out.println("  git checkout <branch_name | commit_id>");
         System.out.println("  help");
         System.out.println("  exit");
     }
