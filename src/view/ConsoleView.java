@@ -6,6 +6,7 @@ import exceptions.VcsException;
 import service.BranchService;
 import service.CommitService;
 import service.HistoryService;
+import service.MergeService;
 import service.RepositoryService;
 import service.WorkspaceService;
 
@@ -19,18 +20,21 @@ public class ConsoleView {
     private final CommitService commitService;
     private final HistoryService historyService;
     private final BranchService branchService;
+    private final MergeService mergeService;
     private final BufferedReader reader;
 
     public ConsoleView(RepositoryService repositoryService,
                        WorkspaceService workspaceService,
                        CommitService commitService,
                        HistoryService historyService,
-                       BranchService branchService) {
+                       BranchService branchService,
+                       MergeService mergeService) {
         this.repositoryService = repositoryService;
         this.workspaceService = workspaceService;
         this.commitService = commitService;
         this.historyService = historyService;
         this.branchService = branchService;
+        this.mergeService = mergeService;
         this.reader = new BufferedReader(new InputStreamReader(System.in));
     }
 
@@ -133,6 +137,21 @@ public class ConsoleView {
                 requireArgs(tokens, 3, "git checkout <branch_name | commit_id>");
                 System.out.println(branchService.checkout(tokens.get(2)));
                 break;
+            case "merge":
+                requireArgs(tokens, 3, "git merge <source_branch> | git merge --abort");
+                if (tokens.get(2).equals("--abort")) {
+                    System.out.println(mergeService.abort());
+                } else {
+                    System.out.println(mergeService.merge(tokens.get(2)));
+                }
+                break;
+            case "conflict":
+                executeConflict(tokens);
+                break;
+            case "revert":
+                requireArgs(tokens, 3, "git revert <commit_id>");
+                System.out.println(commitService.revert(tokens.get(2)));
+                break;
             default:
                 throw new InvalidInputException("Unknown command: " + command);
         }
@@ -147,6 +166,14 @@ public class ConsoleView {
         } else {
             throw new InvalidInputException("Usage: " + usage);
         }
+    }
+
+    private void executeConflict(MyArrayList<String> tokens) {
+        String usage = "git conflict resolve <file_path> --use <ours | theirs | manual>";
+        if (tokens.size() != 6 || !tokens.get(2).equals("resolve") || !tokens.get(4).equals("--use")) {
+            throw new InvalidInputException("Usage: " + usage);
+        }
+        System.out.println(mergeService.resolve(tokens.get(3), tokens.get(5)));
     }
 
     private void requireArgs(MyArrayList<String> tokens, int expected, String usage) {
@@ -200,6 +227,10 @@ public class ConsoleView {
         System.out.println("  git search \"<keyword>\"");
         System.out.println("  git branch [<branch_name>]");
         System.out.println("  git checkout <branch_name | commit_id>");
+        System.out.println("  git merge <source_branch>");
+        System.out.println("  git merge --abort");
+        System.out.println("  git conflict resolve <file_path> --use <ours | theirs | manual>");
+        System.out.println("  git revert <commit_id>");
         System.out.println("  help");
         System.out.println("  exit");
     }

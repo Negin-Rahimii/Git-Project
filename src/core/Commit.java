@@ -53,4 +53,13 @@ public class Commit {
         }
         return file.isPointer() ? file.getSourceCommitId() : hash;
     }
+
+    public String hashOf(String path) {
+        TrackedFile file = files.get(path);
+        return file == null ? null : file.getHash();
+    }
+
+    public static boolean sameHash(String a, String b) {
+        return a == null ? b == null : a.equals(b);
+    }
 }
