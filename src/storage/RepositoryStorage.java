@@ -1,6 +1,8 @@
 package storage;
 
 import core.*;
+import core.PullRequest;
+import core.PullRequestStatus;
 import datastructures.*;
 import exceptions.StorageException;
 
@@ -14,6 +16,7 @@ public class RepositoryStorage implements RepositoryStore {
     private static final String STAGING_DIR = REPO + "/staging";
     private static final String STAGING_INDEX = STAGING_DIR + "/INDEX";
     private static final String STAGING_FILES = STAGING_DIR + "/files";
+    private static final String PR_DIR = REPO + "/pull-requests";
     private static final String REF_PREFIX = "ref: ";
     private final FileManager files;
     public RepositoryStorage(String rootPath) {
@@ -147,6 +150,37 @@ public class RepositoryStorage implements RepositoryStore {
     @Override
     public MyArrayList<String> listWorkspaceFiles() {
         return files.listFiles("");
+    }
+
+    @Override
+    public boolean isRootEmptyOrMissing() {
+        return files.isEmptyOrMissing("");
+    }
+
+    @Override
+    public void savePullRequest(PullRequest request) {
+        String text = "id=" + request.getId() + "\n" + "title=" + escape(request.getTitle()) + "\n" + "source=" + request.getSourceBranch() + "\n" + "target=" + request.getTargetBranch() + "\n" + "status=" + request.getStatus().name() + "\n";
+        files.writeText(PR_DIR + "/" + request.getId(), text);
+    }
+
+    @Override
+    public MyArrayList<PullRequest> loadPullRequests() {
+        if (!files.exists(PR_DIR)) {
+            return new MyArrayList<>();
+        }
+        AVLTree<Integer, PullRequest> sorted = new AVLTree<>();
+        MyArrayList<String> names = files.listDirectory(PR_DIR);
+        for (int i = 0; i < names.size(); i++) {
+            String[] lines = lines(files.readText(PR_DIR + "/" + names.get(i)));
+            try {
+                int id = Integer.parseInt(valueOf(lines, "id"));
+                PullRequestStatus status = PullRequestStatus.valueOf(valueOf(lines, "status"));
+                sorted.put(id, new PullRequest(id, unescape(valueOf(lines, "title")), valueOf(lines, "source"), valueOf(lines, "target"), status));
+            } catch (IllegalArgumentException e) {
+                throw corrupt("pull request " + names.get(i));
+            }
+        }
+        return sorted.values();
     }
 
     private void loadConfig(Repository repo) {

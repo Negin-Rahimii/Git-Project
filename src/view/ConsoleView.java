@@ -7,6 +7,8 @@ import service.BranchService;
 import service.CommitService;
 import service.HistoryService;
 import service.MergeService;
+import service.PullRequestService;
+import service.RemoteService;
 import service.RepositoryService;
 import service.WorkspaceService;
 
@@ -21,6 +23,8 @@ public class ConsoleView {
     private final HistoryService historyService;
     private final BranchService branchService;
     private final MergeService mergeService;
+    private final RemoteService remoteService;
+    private final PullRequestService pullRequestService;
     private final BufferedReader reader;
 
     public ConsoleView(RepositoryService repositoryService,
@@ -28,13 +32,17 @@ public class ConsoleView {
                        CommitService commitService,
                        HistoryService historyService,
                        BranchService branchService,
-                       MergeService mergeService) {
+                       MergeService mergeService,
+                       RemoteService remoteService,
+                       PullRequestService pullRequestService) {
         this.repositoryService = repositoryService;
         this.workspaceService = workspaceService;
         this.commitService = commitService;
         this.historyService = historyService;
         this.branchService = branchService;
         this.mergeService = mergeService;
+        this.remoteService = remoteService;
+        this.pullRequestService = pullRequestService;
         this.reader = new BufferedReader(new InputStreamReader(System.in));
     }
 
@@ -152,6 +160,26 @@ public class ConsoleView {
                 requireArgs(tokens, 3, "git revert <commit_id>");
                 System.out.println(commitService.revert(tokens.get(2)));
                 break;
+            case "remote":
+                requireArgs(tokens, 3, "git remote <remote_path>");
+                System.out.println(remoteService.remote(tokens.get(2)));
+                break;
+            case "clone":
+                requireArgs(tokens, 4, "git clone <remote_path> <local_path>");
+                System.out.println(remoteService.clone(tokens.get(2), tokens.get(3)));
+                break;
+            case "push":
+                requireArgs(tokens, 3, "git push <branch_name>");
+                System.out.println(remoteService.push(tokens.get(2)));
+                break;
+            case "pull":
+                requireArgs(tokens, 3, "git pull <branch_name>");
+                System.out.println(remoteService.pull(tokens.get(2)));
+                break;
+            case "pull-request":
+            case "request-pull":
+                executePullRequest(tokens);
+                break;
             default:
                 throw new InvalidInputException("Unknown command: " + command);
         }
@@ -174,6 +202,21 @@ public class ConsoleView {
             throw new InvalidInputException("Usage: " + usage);
         }
         System.out.println(mergeService.resolve(tokens.get(3), tokens.get(5)));
+    }
+
+    private void executePullRequest(MyArrayList<String> tokens) {
+        String usage = "git pull-request <source> <target> -m \"<title>\" | --list | --reject <id> | --accept <id>";
+        if (tokens.size() == 3 && tokens.get(2).equals("--list")) {
+            System.out.println(pullRequestService.list());
+        } else if (tokens.size() == 4 && tokens.get(2).equals("--reject")) {
+            System.out.println(pullRequestService.reject(tokens.get(3)));
+        } else if (tokens.size() == 4 && tokens.get(2).equals("--accept")) {
+            System.out.println(pullRequestService.accept(tokens.get(3)));
+        } else if (tokens.size() == 6 && tokens.get(4).equals("-m")) {
+            System.out.println(pullRequestService.create(tokens.get(2), tokens.get(3), tokens.get(5)));
+        } else {
+            throw new InvalidInputException("Usage: " + usage);
+        }
     }
 
     private void requireArgs(MyArrayList<String> tokens, int expected, String usage) {
@@ -231,6 +274,14 @@ public class ConsoleView {
         System.out.println("  git merge --abort");
         System.out.println("  git conflict resolve <file_path> --use <ours | theirs | manual>");
         System.out.println("  git revert <commit_id>");
+        System.out.println("  git remote <remote_path>");
+        System.out.println("  git clone <remote_path> <local_path>");
+        System.out.println("  git push <branch_name>");
+        System.out.println("  git pull <branch_name>");
+        System.out.println("  git pull-request <source> <target> -m \"<title>\"");
+        System.out.println("  git pull-request --list");
+        System.out.println("  git pull-request --reject <id>");
+        System.out.println("  git pull-request --accept <id>");
         System.out.println("  help");
         System.out.println("  exit");
     }

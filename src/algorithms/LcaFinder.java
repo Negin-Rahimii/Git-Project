@@ -28,4 +28,15 @@ public class LcaFinder {
         }
         return commit.getParentHash();
     }
+
+    public boolean isAncestor(Repository repo, String tipId, String candidateId) {
+        String id = tipId;
+        while (id != null) {
+            if (id.equals(candidateId)) {
+                return true;
+            }
+            id = parentOf(repo, id);
+        }
+        return false;
+    }
 }

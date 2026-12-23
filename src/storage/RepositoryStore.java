@@ -1,6 +1,7 @@
 package storage;
 
 import core.*;
+import core.PullRequest;
 import datastructures.MyArrayList;
 
 public interface RepositoryStore {
@@ -36,4 +37,10 @@ public interface RepositoryStore {
     void deleteWorkspaceFile(String path);
 
     MyArrayList<String> listWorkspaceFiles();
+
+    boolean isRootEmptyOrMissing();
+
+    void savePullRequest(PullRequest request);
+
+    MyArrayList<PullRequest> loadPullRequests();
 }
