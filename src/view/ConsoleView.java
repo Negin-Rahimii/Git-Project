@@ -1,6 +1,5 @@
 package view;
 
-import datastructures.MyArrayList;
 import exceptions.InvalidInputException;
 import exceptions.VcsException;
 import service.BranchService;
@@ -75,7 +74,7 @@ public class ConsoleView {
         }
     }
 
-    private void execute(MyArrayList<String> tokens) {
+    private void execute(CommandArgs tokens) {
         String first = tokens.get(0);
         if (first.equals("help")) {
             printHelp();
@@ -185,7 +184,7 @@ public class ConsoleView {
         }
     }
 
-    private void executeRestore(MyArrayList<String> tokens) {
+    private void executeRestore(CommandArgs tokens) {
         String usage = "git restore [--staged] <file_path>";
         if (tokens.size() == 3) {
             System.out.println(workspaceService.restore(tokens.get(2), false));
@@ -196,7 +195,7 @@ public class ConsoleView {
         }
     }
 
-    private void executeConflict(MyArrayList<String> tokens) {
+    private void executeConflict(CommandArgs tokens) {
         String usage = "git conflict resolve <file_path> --use <ours | theirs | manual>";
         if (tokens.size() != 6 || !tokens.get(2).equals("resolve") || !tokens.get(4).equals("--use")) {
             throw new InvalidInputException("Usage: " + usage);
@@ -204,7 +203,7 @@ public class ConsoleView {
         System.out.println(mergeService.resolve(tokens.get(3), tokens.get(5)));
     }
 
-    private void executePullRequest(MyArrayList<String> tokens) {
+    private void executePullRequest(CommandArgs tokens) {
         String usage = "git pull-request <source> <target> -m \"<title>\" | --list | --reject <id> | --accept <id>";
         if (tokens.size() == 3 && tokens.get(2).equals("--list")) {
             System.out.println(pullRequestService.list());
@@ -219,14 +218,14 @@ public class ConsoleView {
         }
     }
 
-    private void requireArgs(MyArrayList<String> tokens, int expected, String usage) {
+    private void requireArgs(CommandArgs tokens, int expected, String usage) {
         if (tokens.size() != expected) {
             throw new InvalidInputException("Usage: " + usage);
         }
     }
 
-    private MyArrayList<String> tokenize(String line) {
-        MyArrayList<String> tokens = new MyArrayList<>();
+    private CommandArgs tokenize(String line) {
+        CommandArgs tokens = new CommandArgs();
         StringBuilder current = new StringBuilder();
         boolean inQuotes = false;
         boolean hasToken = false;
