@@ -2,6 +2,7 @@ package service;
 
 import core.Repository;
 import exceptions.*;
+import java.io.File;
 
 public class RepositoryService {
     private final RepositoryContext context;
@@ -15,8 +16,7 @@ public class RepositoryService {
         }
         context.getStore().initialize();
         context.setRepository(context.getStore().load());
-        return "Initialized empty repository in " + context.getRootPath() + "/.mygit";
-    }
+        return "Initialized empty repository in " + context.getRootPath() + File.separator + ".mygit";    }
 
     public String register(String name, String email) {
         if (name == null || name.trim().isEmpty()) {
