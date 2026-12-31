@@ -1,7 +1,7 @@
 package service;
 
 import core.*;
-import datastructures.MyArrayList;
+import datastructures.*;
 import exceptions.*;
 import storage.RepositoryStore;
 
@@ -40,10 +40,10 @@ public class BranchService {
         if (repo.isDetached()) {
             sb.append("(HEAD detached at ").append(repo.getHeadValue()).append(")\n");
         }
-        MyArrayList<String> names = repo.getBranchTree().branchNames();
-        for (int i = 0; i < names.size(); i++) {
-            boolean active = !repo.isDetached() && names.get(i).equals(repo.getCurrentBranch());
-            sb.append(active ? "* " : "  ").append(names.get(i)).append('\n');
+        BranchTree.BranchNode root = repo.getBranchTree().getRoot();
+        if (root != null) {
+            String active = repo.isDetached() ? null : repo.getCurrentBranch();
+            drawNode(sb, root, "", "", active);
         }
         return sb.toString().trim();
     }
@@ -98,6 +98,20 @@ public class BranchService {
             return "Switched to branch '" + target + "'";
         }
         return "HEAD is now at " + targetCommit.getHash().substring(0, 7) + " (detached)";
+    }
+
+    private void drawNode(StringBuilder sb, BranchTree.BranchNode node, String linePrefix, String childPrefix, String active) {
+        sb.append(node.getName().equals(active) ? "* " : "  ");
+        sb.append(linePrefix).append(node.getName());
+        if (node.getForkCommitId() != null) {
+            sb.append("  (fork: ").append(node.getForkCommitId(), 0, 7).append(')');
+        }
+        sb.append('\n');
+        MyArrayList<BranchTree.BranchNode> children = node.getChildren();
+        for (int i = 0; i < children.size(); i++) {
+            boolean last = i == children.size() - 1;
+            drawNode(sb, children.get(i), childPrefix + (last ? "└── " : "├── "), childPrefix + (last ? "    " : "│   "), active);
+        }
     }
 
     private void validateName(String name) {

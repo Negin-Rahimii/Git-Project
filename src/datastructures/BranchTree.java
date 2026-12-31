@@ -60,6 +60,10 @@ public class BranchTree {
         return node;
     }
 
+    public BranchNode getRoot() {
+        return root;
+    }
+
     public BranchNode getBranch(String name) {
         BranchNode node = nodes.get(name);
         if (node == null) {
